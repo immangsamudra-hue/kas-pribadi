@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .tx:last-child{border-bottom:0}
 .cico{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;grid-row:span 2;background:var(--cs);color:var(--c)}
 .tx b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx small{color:var(--mute);font-size:13px;grid-column:2}
-.tx .a{text-align:right;font-weight:700;grid-row:1;grid-column:3}.tx .a.in{color:var(--g)}.tx .a.out{color:var(--ink)}
+.tx .a{text-align:right;font-weight:700;grid-row:1;grid-column:3}.tx .a.in{color:var(--g)}.tx .a.out{color:var(--r)}
 .tx .t{text-align:right;grid-column:3;color:var(--mute);font-size:13px;white-space:nowrap}
 .goal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;align-items:center}
 .goal:last-child{border-bottom:0}
@@ -304,7 +304,7 @@ function runway(){const tot=total(),av=avgOut(),run=av.v>0?tot/av.v:null;
  const cells=Array.from({length:12},(_,i)=>{const f=run==null?0:Math.max(0,Math.min(1,run-i));return`<div class="tk"><i style="width:${(f*100).toFixed(1)}%"></i></div>`}).join('');
  return`<div class="${run!=null&&run<3?'warn':''}" data-a="est" role="button" tabindex="0" style="cursor:pointer" aria-label="Ubah perkiraan pengeluaran bulanan"><p class="small">Bertahan tanpa termin baru</p><p class="v num">${run==null?'—':run>=12?'12+ bulan':run.toLocaleString('id-ID',{maximumFractionDigits:1})+' bulan'}</p><div class="ticks">${cells}</div><div class="tl"><span>1</span><span>3</span><span>6</span><span>12 bln</span></div>
  <p class="small" style="margin-top:8px">${av.v>0?`Saldo ÷ ${av.n<0?'perkiraan pengeluaranmu':'rata-rata keluar '+(av.n?av.n+' bln terakhir':'bulan ini')} (<span class="num">${rp(av.v)}</span>). Umumnya disarankan 3–6 bulan.`:'Isi perkiraan pengeluaran supaya runway bisa dihitung.'}</p><p class="small" style="margin:8px 0 0;color:var(--g);font-weight:700">${cfg.estOut>0?'Ubah perkiraan pengeluaran':'Isi perkiraan pengeluaran'} →</p></div>`}
-function txRow(t){if(t.t==='adj')return`<button class="tx" data-a="tx" data-id="${esc(t.id)}"><span class="cico" style="${cv(5)}">${I('check')}</span><b>Penyesuaian saldo</b><span class="a num">${t.amt>=0?'+ ':'- '}${rp(Math.abs(t.amt))}</span><small>${esc(W(t.w)?.name||'—')}${t.n&&t.n!=='Penyesuaian saldo'?' · '+esc(t.n):''}</small><span class="t">${rel(t.d)}</span></button>`;
+function txRow(t){if(t.t==='adj')return`<button class="tx" data-a="tx" data-id="${esc(t.id)}"><span class="cico" style="${cv(5)}">${I('check')}</span><b>Penyesuaian saldo</b><span class="a num ${t.amt>=0?'in':'out'}">${t.amt>=0?'+ ':'- '}${rp(Math.abs(t.amt))}</span><small>${esc(W(t.w)?.name||'—')}${t.n&&t.n!=='Penyesuaian saldo'?' · '+esc(t.n):''}</small><span class="t">${rel(t.d)}</span></button>`;
  const c=t.t==='tr'?null:C(t.c),[ic,k]=catLook(c),cn=t.t==='tr'?'Pindah dana':(c?.name||'Tanpa kategori');
  const title=t.n||cn,sub=t.t==='tr'?esc(W(t.w)?.name)+' → '+esc(W(t.w2)?.name)+(t.fee?' · admin '+rp(t.fee):''):(t.n?esc(cn)+' · ':'')+esc(W(t.w)?.name||'—');
  return`<button class="tx" data-a="tx" data-id="${esc(t.id)}"><span class="cico" style="${cv(k)}">${I(ic)}</span><b>${esc(title)}</b><span class="a num ${t.t}">${t.t==='in'?'+ ':t.t==='out'?'- ':''}${rp(t.amt)}</span><small>${sub}</small><span class="t">${rel(t.d)}</span></button>`}
