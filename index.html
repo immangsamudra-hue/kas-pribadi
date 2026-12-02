@@ -73,6 +73,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .st .d{font-size:13px;color:var(--mute)}.up{color:var(--g);font-weight:700}.dn{color:var(--r);font-weight:700}
 .spark{position:absolute;right:14px;bottom:12px;width:26%;height:36px;opacity:.9}
 .spark path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+.wb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:left;width:100%}
+.wb .cico{width:38px;height:38px}.wb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px}.wb .v{font-weight:800;font-size:16px;grid-column:2}
+.wb.neg .v{color:var(--r)}.wtot{font-size:14px;color:var(--mute)}
+@media(max-width:899px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wb{grid-template-columns:auto minmax(0,1fr);padding:10px}.wb .cico{width:30px;height:30px;grid-row:auto!important}.wb .cico svg{width:15px!important;height:15px!important}.wb b{white-space:normal;font-size:13px;line-height:1.3}.wb .v{grid-column:1/-1;font-size:15px;margin-top:6px}}
 .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;margin-top:16px}
 .grid.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .chips{display:flex;background:var(--bg);border-radius:999px;padding:3px}
@@ -261,7 +266,7 @@ function smooth(pts,lo,hi){if(!pts.length)return'';let d=`M${pts[0][0]},${pts[0]
   d+=` C${p1[0]+(p2[0]-p0[0])/6},${cl(p1[1]+(p2[1]-p0[1])/6)} ${p2[0]-(p3[0]-p1[0])/6},${cl(p2[1]-(p3[1]-p1[1])/6)} ${p2[0]},${p2[1]}`}return d}
 function nice(v){if(v<=0)return 1e6;const p=10**Math.floor(Math.log10(v)),n=v/p;return[1,2,2.5,5,10].find(s=>s>=n)*p}
 function drawChart(){const s=$('#chart');if(!s)return;const Wd=s.clientWidth,H=s.clientHeight;if(!Wd)return;
- const{labels,inc,out}=series(),pl=Wd<480?38:48,pr=14,pt=10,pb=30,mx=nice(Math.max(...inc,...out)),n=labels.length;
+ const{labels,inc,out}=series(),pl=Wd<480?46:52,pr=14,pt=10,pb=30,mx=nice(Math.max(...inc,...out)),n=labels.length;
  const x=i=>pl+(n<2?0:i*(Wd-pl-pr)/(n-1)),y=v=>pt+(1-v/mx)*(H-pt-pb),bot=H-pb;
  const g=Array.from({length:5},(_,k)=>{const v=mx*k/4,yy=y(v);return`<line x1="${pl}" x2="${Wd-pr}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${pl-8}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mute)">${k?short(v):'0'}</text>`}).join('');
  const step=Math.max(1,Math.ceil(n*78/(Wd-pl))),xl=labels.map((l,i)=>(i%step===0||i===n-1)&&!(i!==n-1&&i+step>n-1&&n-1-i<step/2)?`<text x="${x(i)}" y="${H-8}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}" font-size="12" fill="var(--mute)">${esc(l)}</text>`:'').join('');
@@ -315,6 +320,8 @@ function vHome(){const s=sums(cur),ps=sums(shift(cur,-1)),six=Array.from({length
  <div class="card st in"><span class="ico">${I('wallet')}</span><span class="l">Total Pemasukan</span><span class="v num">${rp(s.i)}</span>${chg(s.i,ps.i)}${spark(six.map(m=>sums(m).i),'--g')}</div>
  <div class="card st out"><span class="ico">${I('card')}</span><span class="l">Pengeluaran</span><span class="v num">${rp(s.o)}</span>${chg(s.o,ps.o,true)}${spark(six.map(m=>sums(m).o),'--r')}</div>
  <div class="card st bal"><span class="ico">${I('bank')}</span><span class="l">Saldo Saat Ini</span><span class="v num">${rp(tot)}</span><span class="d">${run==null?'Semua dompet':'Cukup ±'+(run>=12?'12+':run.toLocaleString('id-ID',{maximumFractionDigits:1}))+' bln'}</span>${spark(six.map(balAt),'--b')}</div></div>
+ <div class="card" style="margin-top:16px"><div class="ch"><h2>${I('wallet')}Saldo per dompet</h2><a class="more" href="#lainnya">Kelola ${I('arrow','style="width:16px;height:16px"')}</a></div>
+ <div class="wgrid">${cfg.wallets.map((w,k)=>{const v=bal(w.id);return`<button class="wb ${v<0?'neg':''}" data-a="wal" data-id="${esc(w.id)}"><span class="cico" style="${cv(k+2)};grid-row:span 2">${I(wIcon(w),'style="width:18px;height:18px"')}</span><b>${esc(w.name)}</b><span class="v num">${rp(v)}</span></button>`}).join('')}</div></div>
  <div class="grid"><div class="card"><div class="ch"><h2>${I('bars')}Ringkasan Keuangan</h2><div class="chips">${['1M','3M','6M','1Y'].map(r=>`<button data-a="rng" data-r="${r}" aria-pressed="${r===rng}">${r}</button>`).join('')}</div></div>
  <div class="leg"><span style="--c:var(--g)">Pemasukan</span><span style="--c:var(--o)">Pengeluaran</span></div><div class="fig"><svg id="chart" role="img" aria-label="Grafik pemasukan dan pengeluaran"></svg></div></div>
  <div>${budCard()}<div class="card only-m" style="margin-top:16px">${runway()}</div></div></div>
@@ -348,6 +355,7 @@ function vMore(){const d=cfg.debts;
 /* lembar isian */
 let onSave=null;
 const fld=(l,h,show)=>`<div class="f" ${show?`data-show="${show}"`:''}><label>${l}</label>${h}</div>`;
+const wopt=sel=>cfg.wallets.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?'selected':''}>${esc(w.name)} · ${rp(bal(w.id))}</option>`).join('');
 const opt=(arr,sel)=>arr.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('');
 const mIn=(id,v)=>`<input id="${id}" class="money num" inputmode="numeric" autocomplete="off" value="${v?Math.round(v).toLocaleString('id-ID'):''}" placeholder="0">`;
 let closeT=null;const RM=matchMedia('(prefers-reduced-motion: reduce)');
@@ -364,7 +372,7 @@ function segSet(v){$('#sh-b').querySelectorAll('.seg button').forEach(b=>b.setAt
 function openTx(id,force){const t=id?allTx().find(x=>x.id===id):null,ty=force||t?.t||'out';
  open(t?'Ubah catatan':'Catat transaksi',`<div class="f seg">${[['out','Keluar'],['in','Masuk'],['tr','Pindah dana']].map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
  ${t?'':`<div class="f" data-show="out"><div class="scan"><button type="button" class="b" data-a="lens">${I('clip')}Tempel dari Lens</button><span class="small">Isi jumlah, tanggal, dan toko dari struk</span></div><div id="scanst"></div></div>`}${fld('Jumlah',mIn('f-a',t?.amt))}${fld('Catatan',`<input id="f-n" maxlength="120" value="${esc(t?.n||'')}" placeholder="mis. Makan siang, Termin 2 rumah Pak Andi">`)}
- ${fld('Kategori',`<select id="f-c">${opt(cfg.cats.filter(c=>c.type===(ty==='tr'?'out':ty)),t?.c)}</select>`,'out in')}${fld('Dompet',`<select id="f-w">${opt(cfg.wallets,t?.w)}</select>`)}${fld('Ke dompet',`<select id="f-w2">${opt(cfg.wallets,t?.w2||cfg.wallets[1]?.id)}</select>`,'tr')}
+ ${fld('Kategori',`<select id="f-c">${opt(cfg.cats.filter(c=>c.type===(ty==='tr'?'out':ty)),t?.c)}</select>`,'out in')}${fld('Dompet',`<select id="f-w">${wopt(t?.w)}</select>`)}${fld('Ke dompet',`<select id="f-w2">${wopt(t?.w2||cfg.wallets[1]?.id)}</select>`,'tr')}
  ${fld('Tanggal',`<input id="f-d" type="date" value="${esc(t?.d||(cur===today().slice(0,7)?today():cur+'-01'))}">`)}`,
  ()=>{const ty=$('#sh-b').dataset.t,amt=money(val('f-a')),d=val('f-d');if(!amt)return err('Isi jumlahnya dulu.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return err('Tanggal belum benar.');
   if(ty==='tr'&&val('f-w')===val('f-w2'))return err('Dompet asal dan tujuan harus berbeda.');

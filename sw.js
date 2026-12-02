@@ -1,5 +1,5 @@
 /* Kas Pribadi service worker: app bisa dibuka offline. Data keuangan tidak disimpan di sini. */
-const V = 'kas-pribadi-v1';
+const V = 'kas-pribadi-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
