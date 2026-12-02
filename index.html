@@ -246,6 +246,9 @@ const wIcon=w=>({cash:'wallet',bank:'bank',ewallet:'phone'})[kindOf(w)];
 const hasTx=id=>allTx().some(t=>t.w===id||t.w2===id);
 const isPh=w=>(w.id==='w2'||w.id==='w3')&&!hasTx(w.id)&&!(+w.start);
 const lc=x=>x.trim().toLowerCase();
+const KORD={cash:0,bank:1,ewallet:2},KLAB={cash:'Tunai',bank:'Bank',ewallet:'E-wallet'};
+const wsort=(list=cfg.wallets)=>list.slice().sort((a,b)=>KORD[kindOf(a)]-KORD[kindOf(b)]||a.name.localeCompare(b.name,'id',{numeric:true,sensitivity:'base'}));
+const wci=w=>cfg.wallets.indexOf(w)+2;
 function bal(id){let b=+(W(id)?.start||0);for(const t of allTx()){if(t.t==='adj'&&t.w===id)b+=t.amt;if(t.t==='in'&&t.w===id)b+=t.amt;if(t.t==='out'&&t.w===id)b-=t.amt;if(t.t==='tr'){if(t.w===id)b-=t.amt;if(t.w2===id)b+=t.amt}}return b}
 const total=()=>cfg.wallets.reduce((s,w)=>s+bal(w.id),0);
 function sums(m){let i=0,o=0;for(const t of months[m]||[]){if(t.t==='in')i+=t.amt;if(t.t==='out')o+=t.amt}return{i,o}}
@@ -321,7 +324,7 @@ function vHome(){const s=sums(cur),ps=sums(shift(cur,-1)),six=Array.from({length
  <div class="card st out"><span class="ico">${I('card')}</span><span class="l">Pengeluaran</span><span class="v num">${rp(s.o)}</span>${chg(s.o,ps.o,true)}${spark(six.map(m=>sums(m).o),'--r')}</div>
  <div class="card st bal"><span class="ico">${I('bank')}</span><span class="l">Saldo Saat Ini</span><span class="v num">${rp(tot)}</span><span class="d">${run==null?'Semua dompet':'Cukup ±'+(run>=12?'12+':run.toLocaleString('id-ID',{maximumFractionDigits:1}))+' bln'}</span>${spark(six.map(balAt),'--b')}</div></div>
  <div class="card" style="margin-top:16px"><div class="ch"><h2>${I('wallet')}Saldo per dompet</h2><a class="more" href="#lainnya">Kelola ${I('arrow','style="width:16px;height:16px"')}</a></div>
- <div class="wgrid">${cfg.wallets.map((w,k)=>{const v=bal(w.id);return`<button class="wb ${v<0?'neg':''}" data-a="wal" data-id="${esc(w.id)}"><span class="cico" style="${cv(k+2)};grid-row:span 2">${I(wIcon(w),'style="width:18px;height:18px"')}</span><b>${esc(w.name)}</b><span class="v num">${rp(v)}</span></button>`}).join('')}</div></div>
+ <div class="wgrid">${wsort().map(w=>{const v=bal(w.id),k=wci(w)-2;return`<button class="wb ${v<0?'neg':''}" data-a="wal" data-id="${esc(w.id)}"><span class="cico" style="${cv(k+2)};grid-row:span 2">${I(wIcon(w),'style="width:18px;height:18px"')}</span><b>${esc(w.name)}</b><span class="v num">${rp(v)}</span></button>`}).join('')}</div></div>
  <div class="grid"><div class="card"><div class="ch"><h2>${I('bars')}Ringkasan Keuangan</h2><div class="chips">${['1M','3M','6M','1Y'].map(r=>`<button data-a="rng" data-r="${r}" aria-pressed="${r===rng}">${r}</button>`).join('')}</div></div>
  <div class="leg"><span style="--c:var(--g)">Pemasukan</span><span style="--c:var(--o)">Pengeluaran</span></div><div class="fig"><svg id="chart" role="img" aria-label="Grafik pemasukan dan pengeluaran"></svg></div></div>
  <div>${budCard()}<div class="card only-m" style="margin-top:16px">${runway()}</div></div></div>
@@ -345,7 +348,7 @@ function vBud(){const s=spent(cur),o=cfg.cats.filter(c=>c.type==='out'),i=cfg.ca
 function vMore(){const d=cfg.debts;
  return`<h2 class="sec">Dompet & tujuan</h2><p class="lead">Saldo dompet dihitung otomatis dari saldo awal dan semua catatan.</p>
  <div class="grid eq"><div class="card"><div class="ch"><h2>${I('wallet')}Dompet</h2><b class="num">${rp(total())}</b></div>
- ${cfg.wallets.map((w,k)=>`<button class="tx" data-a="wal" data-id="${esc(w.id)}"><span class="cico" style="${cv(k+2)}">${I(wIcon(w))}</span><b>${esc(w.name)}</b><span class="a num ${bal(w.id)<0?'out':''}" ${bal(w.id)<0?'style="color:var(--r)"':''}>${rp(bal(w.id))}</span><small>Saldo awal ${rp(w.start||0)}</small></button>`).join('')}
+ ${wsort().map((w,n,arr)=>{const k=wci(w)-2,hd=n===0||kindOf(arr[n-1])!==kindOf(w);return`${hd?`<p class="day" style="margin:${n?14:4}px 0 0">${KLAB[kindOf(w)]}</p>`:''}<button class="tx" data-a="wal" data-id="${esc(w.id)}"><span class="cico" style="${cv(k+2)}">${I(wIcon(w))}</span><b>${esc(w.name)}</b><span class="a num ${bal(w.id)<0?'out':''}" ${bal(w.id)<0?'style="color:var(--r)"':''}>${rp(bal(w.id))}</span><small>Saldo awal ${rp(w.start||0)}</small></button>`}).join('')}
  <div class="act"><button class="b p" data-a="wal">+ Dompet</button><button class="b" data-a="recon">${I('check','style="width:16px;height:16px;vertical-align:-3px"')} Cocokkan saldo</button><button class="b" data-a="tr">${I('swap','style="width:16px;height:16px;vertical-align:-3px"')} Pindah dana</button></div></div>
  <div class="card"><div class="ch"><h2>${I('flag')}Tujuan tabungan</h2></div>${cfg.goals.length?cfg.goals.map(goalRow).join(''):'<p class="empty">Belum ada tujuan.</p>'}<div class="act"><button class="b p" data-a="goal">+ Tujuan</button></div></div>
  <div class="card"><div class="ch"><h2>${I('hand')}Utang & piutang</h2></div>${d.length?d.map(x=>{const p=x.total?Math.min(1,x.paid/x.total):0;return`<button class="goal" data-a="debt" data-id="${esc(x.id)}"><span class="cico" style="${cv(x.kind==='utang'?1:0)};grid-row:span 3">${I(x.kind==='utang'?'card':'hand')}</span><span style="display:flex;justify-content:space-between;gap:8px"><b>${x.kind==='utang'?'Utang ke':'Piutang dari'} ${esc(x.name)}</b><b class="num" style="color:var(${x.kind==='utang'?'--r':'--g'})">${rp(x.total-x.paid)}</b></span><small>${x.paid>=x.total?'Lunas':'Terbayar '+rp(x.paid)+' dari '+rp(x.total)}${x.due?' · jatuh tempo '+esc(rel(x.due)):''}</small><div class="pbar" style="margin:2px 0 0"><div><i style="width:${(p*100).toFixed(1)}%"></i></div><b class="num">${Math.round(p*100)}%</b></div></button>`}).join(''):'<p class="empty">Tidak ada utang atau piutang tercatat.</p>'}<div class="act"><button class="b p" data-a="debt">+ Utang/piutang</button></div></div>
@@ -355,7 +358,7 @@ function vMore(){const d=cfg.debts;
 /* lembar isian */
 let onSave=null;
 const fld=(l,h,show)=>`<div class="f" ${show?`data-show="${show}"`:''}><label>${l}</label>${h}</div>`;
-const wopt=sel=>cfg.wallets.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?'selected':''}>${esc(w.name)} · ${rp(bal(w.id))}</option>`).join('');
+const wopt=sel=>['cash','bank','ewallet'].map(k=>{const l=wsort().filter(w=>kindOf(w)===k);return l.length?`<optgroup label="${KLAB[k]}">${l.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?'selected':''}>${esc(w.name)} · ${rp(bal(w.id))}</option>`).join('')}</optgroup>`:''}).join('');
 const opt=(arr,sel)=>arr.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('');
 const mIn=(id,v)=>`<input id="${id}" class="money num" inputmode="numeric" autocomplete="off" value="${v?Math.round(v).toLocaleString('id-ID'):''}" placeholder="0">`;
 let closeT=null;const RM=matchMedia('(prefers-reduced-motion: reduce)');
@@ -415,8 +418,8 @@ function openEst(){const now=today().slice(0,7),ms=[1,2,3].map(k=>shift(now,-k))
 function openProf(){open('Nama sapaan',fld('Nama yang muncul di "Halo, …"',`<input id="f-nm" maxlength="30" value="${esc(cfg.name||'')}" placeholder="mis. Firman">`),()=>{cfg.name=val('f-nm');put('cfg')})}
 function addAdj(wid,diff,note){const t={id:nid(),t:'adj',amt:diff,w:wid,d:today(),n:note||'Penyesuaian saldo',ts:Date.now()},m=t.d.slice(0,7);(months[m]=months[m]||[]).push(t);putTx(m)}
 function openAdj(t){open('Penyesuaian saldo',`<p>${esc(W(t.w)?.name||'Dompet')} · ${esc(rel(t.d))}</p><p class="bv num">${t.amt>=0?'+ ':'- '}${rp(Math.abs(t.amt))}</p><p class="small">Dibuat saat mencocokkan saldo. Menghapusnya mengembalikan saldo dompet ke hitungan sebelum penyesuaian.</p>`,()=>true,'<button class="b d" type="button" data-a="deltx">Hapus</button>');$('#sh').dataset.id=t.id;$('#sh-a').querySelector('[type=submit]').textContent='Oke'}
-function openRecon(){open('Cocokkan saldo',`<p class="small" style="margin-top:0">Isi saldo yang benar-benar ada sekarang (cek m-banking, dompet, e-wallet). Kosongkan jika sudah sama. Selisihnya dicatat sebagai penyesuaian hari ini.</p>`+cfg.wallets.map((w,i)=>fld(`${esc(w.name)} <span class="num">· app: ${rp(bal(w.id))}</span>`,mIn('f-rc'+i,0))).join(''),
- ()=>{let n=0;cfg.wallets.forEach((w,i)=>{if(val('f-rc'+i)==='')return;const diff=money(val('f-rc'+i))-bal(w.id);if(diff){addAdj(w.id,diff);n++}});toast(n?n+' dompet disesuaikan':'Semua saldo sudah cocok')})}
+function openRecon(){open('Cocokkan saldo',`<p class="small" style="margin-top:0">Isi saldo yang benar-benar ada sekarang (cek m-banking, dompet, e-wallet). Kosongkan jika sudah sama. Selisihnya dicatat sebagai penyesuaian hari ini.</p>`+wsort().map((w,i)=>fld(`${esc(w.name)} <span class="num">· app: ${rp(bal(w.id))}</span>`,mIn('f-rc-'+w.id,0))).join(''),
+ ()=>{let n=0;cfg.wallets.forEach(w=>{if(val('f-rc-'+w.id)==='')return;const diff=money(val('f-rc-'+w.id))-bal(w.id);if(diff){addAdj(w.id,diff);n++}});toast(n?n+' dompet disesuaikan':'Semua saldo sudah cocok')})}
 /* wizard mulai */
 let wz={step:1};
 function startCard(){return`<div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,var(--gs),var(--panel) 75%)"><div class="ch" style="margin-bottom:6px"><h2>${I('flag')}Mulai dari kondisi keuanganmu sekarang</h2></div>
@@ -435,7 +438,7 @@ function wizard(step){if(step===1&&!wz.d)wz.d={hide:clone(cfg.hideSg||[])};if(st
  const next=()=>{wzRead();if(step===2){const bad=d.nw.find(x=>money(x.amt)<0);if(bad)return err('Saldo tidak valid.')}if(step<4){wizard(step+1);return false}return finish()};
  const bodies={
  1:()=>fld('Nama sapaan',`<input id="f-nm" maxlength="30" value="${esc(d.name??cfg.name??'')}" placeholder="mis. Firman">`)+fld('Mulai mencatat sejak',`<input id="f-sd" type="date" value="${esc(d.date||cfg.startDate||today())}">`)+'<p class="small">Biasanya hari ini. Saldo di langkah berikutnya adalah saldo pada tanggal ini.</p>',
- 2:()=>{const have=cfg.wallets.filter(w=>!isPh(w)),names=new Set(have.map(w=>lc(w.name)));
+ 2:()=>{const have=wsort(cfg.wallets.filter(w=>!isPh(w))),names=new Set(have.map(w=>lc(w.name)));
   const sgRow=(k,n)=>{const v=d.sg?.[k+'|'+n]||'';return`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px;gap:8px;align-items:center;margin-bottom:8px"><label for="sg-${esc(k+n).replace(/\W/g,'')}" style="font-weight:600;margin:0;color:var(--ink)">${esc(n)}</label><input id="sg-${esc(k+n).replace(/\W/g,'')}" class="money num sg" style="font-size:18px" inputmode="numeric" placeholder="—" data-k="${k}" data-n="${esc(n)}" value="${esc(v)}"><button type="button" class="ic" style="width:44px;height:44px;border-radius:12px" data-a="sghide" data-k="${k}" data-n="${esc(n)}" aria-label="Hapus ${esc(n)} dari daftar">${I('x','style="width:18px;height:18px"')}</button></div>`};
   const grp=(t,k,list,ic)=>{const l=list.filter(n=>!names.has(lc(n))&&!(d.hide||[]).includes(k+'|'+n));return l.length?`<div class="f"><label style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);margin-bottom:8px">${I(ic,'style="width:18px;height:18px;color:var(--g)"')}${t}</label>${l.map(n=>sgRow(k,n)).join('')}</div>`:''};
   return`<p class="small" style="margin-top:0">Isi saldo terakhir sesuai m-banking, e-wallet, atau uang tunai di tangan. Cukup isi yang kamu pakai; yang kosong tidak dibuat.</p>`
